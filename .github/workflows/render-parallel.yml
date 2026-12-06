@@ -1,0 +1,137 @@
+name: Parallel Video Render (14 Shards)
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: 'Video folder name inside src/videos/'
+        required: true
+        default: 'lone_tree_r1'
+      look_tier:
+        description: 'Lighting tier (full or lite)'
+        required: true
+        default: 'full'
+      total_frames:
+        description: 'Total frames (seconds * 30, e.g. 1767 for 58.9s)'
+        required: true
+        default: '2105'
+
+jobs:
+  render-shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Detect project directory
+        run: |
+          if [ -f "package.json" ]; then
+            echo "PROJ_DIR=." >> $GITHUB_ENV
+          elif [ -f "code/package.json" ]; then
+            echo "PROJ_DIR=code" >> $GITHUB_ENV
+          else
+            echo "Error: package.json not found in root or code/"
+            exit 1
+          fi
+
+      - name: Install npm packages
+        working-directory: ${{ env.PROJ_DIR }}
+        run: npm install --legacy-peer-deps
+
+      - name: Render Video Shard ${{ matrix.shard }}
+        working-directory: ${{ env.PROJ_DIR }}
+        env:
+          VIDEO: ${{ github.event.inputs.video_id || 'fake_paris_v3' }}
+          REMOTION_LOOK: ${{ github.event.inputs.look_tier || 'full' }}
+        run: |
+          TOTAL=${{ github.event.inputs.total_frames || 1767 }}
+          SHARDS=14
+          CHUNK=$(( (TOTAL + SHARDS - 1) / SHARDS ))
+          START=$(( ${{ matrix.shard }} * CHUNK ))
+          END=$(( START + CHUNK - 1 ))
+          if [ $END -ge $TOTAL ]; then END=$((TOTAL - 1)); fi
+          mkdir -p out
+          if [ $START -lt $TOTAL ]; then
+            echo "Rendering shard ${{ matrix.shard }}: frames $START-$END ($VIDEO / $REMOTION_LOOK)"
+            npx remotion render src/index.ts Video "out/shard_${{ matrix.shard }}.mp4" \
+              --frames="$START-$END" \
+              --props='{"voice":false}' \
+              --muted \
+              --gl=swangle \
+              --concurrency=2
+          fi
+
+      - name: Upload Shard Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: ${{ env.PROJ_DIR }}/out/shard_*.mp4
+          if-no-files-found: ignore
+
+  merge-final:
+    needs: render-shards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download All Shards
+        uses: actions/download-artifact@v4
+        with:
+          path: shards
+
+      - name: Ensure FFmpeg is installed
+        run: |
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+
+      - name: Master Audio & Merge Final 1080p MP4
+        run: |
+          VID="${{ github.event.inputs.video_id || 'fake_paris_v3' }}"
+          PROJ_DIR="."
+          if [ ! -f "package.json" ] && [ -f "code/package.json" ]; then
+            PROJ_DIR="code"
+          fi
+
+          # 1. Concat all rendered video shards in order
+          rm -f concat.txt
+          for i in $(seq 0 13); do
+            if [ -f "shards/shard-$i/shard_$i.mp4" ]; then
+              echo "file '$(pwd)/shards/shard-$i/shard_$i.mp4'" >> concat.txt
+            fi
+          done
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy video_only.mp4
+
+          # 2. Master V3 4-layer audio once (zero shard seam glitches)
+          AUDIO_OUT=""
+          if [ -f "$PROJ_DIR/public/$VID/voice.mp3" ] && [ -f "$PROJ_DIR/src/videos/$VID/AUDIO_SHEET.json" ]; then
+            (cd "$PROJ_DIR" && python3 src/engine/tools/mix_audio.py "public/$VID/voice.mp3" "src/videos/$VID/AUDIO_SHEET.json" "public/$VID/master_audio.wav")
+            AUDIO_OUT="$PROJ_DIR/public/$VID/master_audio.wav"
+          elif [ -f "$PROJ_DIR/public/$VID/voice.wav" ] && [ -f "$PROJ_DIR/src/videos/$VID/AUDIO_SHEET.json" ]; then
+            (cd "$PROJ_DIR" && python3 src/engine/tools/mix_audio.py "public/$VID/voice.wav" "src/videos/$VID/AUDIO_SHEET.json" "public/$VID/master_audio.wav")
+            AUDIO_OUT="$PROJ_DIR/public/$VID/master_audio.wav"
+          elif [ -f "$PROJ_DIR/public/$VID/voice.mp3" ]; then
+            AUDIO_OUT="$PROJ_DIR/public/$VID/voice.mp3"
+          fi
+
+          # 3. Mux final 1080p MP4
+          if [ -n "$AUDIO_OUT" ]; then
+            ffmpeg -y -i video_only.mp4 -i "$AUDIO_OUT" -c:v copy -c:a aac -b:a 192k -shortest "${VID}_Final_1080p.mp4"
+          else
+            cp video_only.mp4 "${VID}_Final_1080p.mp4"
+          fi
+
+      - name: Upload Final 1080p Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: Final-1080p-Video
+          path: "*_Final_1080p.mp4"

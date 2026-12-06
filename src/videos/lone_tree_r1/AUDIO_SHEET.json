@@ -1,0 +1,149 @@
+{
+  "bgm_track": "public/lone_tree_r1/bgm_road_quirk.wav",
+  "bgm_volume_db": -16,
+  "ambience_track": "public/lone_tree_r1/amb_desert_wind.wav",
+  "ambience_volume_db": -35,
+  "ducking_ratio": 4.0,
+  "twist_drops": [
+    {
+      "start_sec": 44.8,
+      "end_sec": 45.15,
+      "mute_db": -40,
+      "reason": "pre-target-fixation reveal silence"
+    },
+    {
+      "start_sec": 64.2,
+      "end_sec": 64.55,
+      "mute_db": -40,
+      "reason": "punchline silence before even when it's just a stump"
+    }
+  ],
+  "sfx_cues": [
+    {
+      "time_sec": 0.15,
+      "file": "public/sfx/whoosh_soft.wav",
+      "gain_db": -9,
+      "pan": -0.2,
+      "reason": "opening hook"
+    },
+    {
+      "time_sec": 2.6,
+      "file": "public/sfx/bass_drop.wav",
+      "gain_db": -4,
+      "pan": 0.0,
+      "reason": "hook car crash into tree"
+    },
+    {
+      "time_sec": 4.65,
+      "file": "public/sfx/whoosh_whip.wav",
+      "gain_db": -10,
+      "pan": 0.2,
+      "reason": "cut to endless road"
+    },
+    {
+      "time_sec": 11.55,
+      "file": "public/sfx/bass_thud.wav",
+      "gain_db": -5,
+      "pan": -0.1,
+      "reason": "weekly hit crash"
+    },
+    {
+      "time_sec": 14.0,
+      "file": "public/sfx/click.wav",
+      "gain_db": -6,
+      "pan": 0.0,
+      "reason": "nailing flashing arrow"
+    },
+    {
+      "time_sec": 14.4,
+      "file": "public/sfx/shimmer.wav",
+      "gain_db": -7,
+      "pan": 0.15,
+      "reason": "flashing neon arrow turns on"
+    },
+    {
+      "time_sec": 16.25,
+      "file": "public/sfx/bass_drop.wav",
+      "gain_db": -5,
+      "pan": -0.2,
+      "reason": "crashes double"
+    },
+    {
+      "time_sec": 19.2,
+      "file": "public/sfx/bell_ding.wav",
+      "gain_db": -7,
+      "pan": 0.3,
+      "reason": "tow truck guy cash ding"
+    },
+    {
+      "time_sec": 23.6,
+      "file": "public/sfx/whoosh_soft.wav",
+      "gain_db": -9,
+      "pan": -0.2,
+      "reason": "sheriff drives out"
+    },
+    {
+      "time_sec": 27.58,
+      "file": "public/sfx/bass_drop.wav",
+      "gain_db": -3,
+      "pan": 0.0,
+      "reason": "sheriff slams into tree"
+    },
+    {
+      "time_sec": 31.2,
+      "file": "public/sfx/click.wav",
+      "gain_db": -5,
+      "pan": -0.2,
+      "reason": "axe chop 1"
+    },
+    {
+      "time_sec": 32.4,
+      "file": "public/sfx/click.wav",
+      "gain_db": -5,
+      "pan": -0.1,
+      "reason": "axe chop 2"
+    },
+    {
+      "time_sec": 34.6,
+      "file": "public/sfx/bass_thud.wav",
+      "gain_db": -4,
+      "pan": 0.2,
+      "reason": "tree falls over"
+    },
+    {
+      "time_sec": 41.88,
+      "file": "public/sfx/bass_drop.wav",
+      "gain_db": -3,
+      "pan": 0.0,
+      "reason": "sheriff plows into stump"
+    },
+    {
+      "time_sec": 45.2,
+      "file": "public/sfx/riser.wav",
+      "gain_db": -8,
+      "pan": 0.0,
+      "reason": "target fixation reveal"
+    },
+    {
+      "time_sec": 49.5,
+      "file": "public/sfx/shimmer.wav",
+      "gain_db": -7,
+      "pan": 0.2,
+      "reason": "lighthouse glow"
+    },
+    {
+      "time_sec": 56.6,
+      "file": "public/sfx/whoosh_soft.wav",
+      "gain_db": -9,
+      "pan": 0.0,
+      "reason": "final stump callback"
+    },
+    {
+      "time_sec": 65.5,
+      "file": "public/sfx/pop.wav",
+      "gain_db": -6,
+      "pan": 0.25,
+      "reason": "tow truck guy smile punchline"
+    }
+  ]
+}

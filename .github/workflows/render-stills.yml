@@ -1,0 +1,82 @@
+name: Fast Contact Sheet Stills (R2S-V6 Round Check)
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: 'Video folder name inside src/videos/'
+        required: true
+        default: 'lone_tree_r1'
+      look_tier:
+        description: 'Lighting tier (full or lite)'
+        required: true
+        default: 'full'
+      step_frames:
+        description: 'Frame interval (15 = every 0.5s at 30fps)'
+        required: true
+        default: '15'
+      total_frames:
+        description: 'Total frames (2105 for Lone Tree 70.14s)'
+        required: true
+        default: '2105'
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: |
+          npm ci || npm install
+          python3 -m pip install --quiet pillow
+      - name: Run Hard Gates Check
+        run: npx tsx --tsconfig src/videos/${{ inputs.video_id }}/tsconfig.json src/engine/check/gates.ts
+      - name: Render 0.5s Contact Sheets
+        env:
+          VIDEO: ${{ inputs.video_id }}
+          REMOTION_LOOK: ${{ inputs.look_tier }}
+        run: |
+          python3 - << 'PY'
+          import os, subprocess, math
+          from PIL import Image, ImageDraw
+
+          vid = os.environ["VIDEO"]
+          step = int("${{ inputs.step_frames }}")
+          total = int("${{ inputs.total_frames }}")
+          os.makedirs("out_stills", exist_ok=True)
+
+          frames = list(range(0, total, step))
+          subprocess.run(["npx", "remotion", "bundle", "src/index.ts", "--out-dir", "/tmp/bundle_stills"], check=True)
+
+          imgs = []
+          for fr in frames:
+              out_jpg = f"out_stills/f_{fr:04d}.jpg"
+              subprocess.run([
+                  "npx", "remotion", "still", "/tmp/bundle_stills", "Preview", out_jpg,
+                  f"--frame={fr}", "--scale=0.35", "--timeout=120000",
+                  "--props={"voice":false}"
+              ], check=True)
+              im = Image.open(out_jpg).convert("RGB").resize((180, 320))
+              d = ImageDraw.Draw(im)
+              d.rectangle([0, 0, 74, 16], fill="black")
+              d.text((3, 2), f"{fr/30:.1f}s ({fr})", fill="yellow")
+              imgs.append(im)
+
+          per_sheet = 20
+          for s in range(0, len(imgs), per_sheet):
+              chunk = imgs[s:s+per_sheet]
+              sheet = Image.new("RGB", (5 * 180, 4 * 320), "black")
+              for idx, im in enumerate(chunk):
+                  sheet.paste(im, ((idx % 5) * 180, (idx // 5) * 320))
+              sheet.save(f"out_stills/sheet_{s//per_sheet:02d}.jpg", quality=88)
+          print(f"Generated {math.ceil(len(imgs)/per_sheet)} contact sheets for {vid}!")
+          PY
+      - name: Upload Contact Sheets
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.video_id }}-stills-sheets
+          path: out_stills/sheet_*.jpg
